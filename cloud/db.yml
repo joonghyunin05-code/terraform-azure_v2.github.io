@@ -1,0 +1,5 @@
+#cloud-config
+package_update: true
+packages: [mysql-server, openssl]
+runcmd:
+  - [systemctl, enable, --now, mysql]

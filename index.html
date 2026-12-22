@@ -1,0 +1,351 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Azure 성적 관리 실습 · 교수자용</title><style>:root{--a:#6343a2}*{box-sizing:border-box}body{margin:0;background:#edf2f6;color:#152f43;font:16px/1.75 'Malgun Gothic',sans-serif;word-break:keep-all}main{max-width:1010px;margin:auto;padding:24px}header,section,article{padding:clamp(18px,4vw,44px);border-radius:18px;margin-bottom:24px;background:white}header{background:#102e47;color:white;border-top:7px solid var(--a)}h1,h2{line-height:1.35;letter-spacing:-.05em;margin:10px 0}h1{font-size:clamp(26px,4vw,42px)}h2{font-size:29px}h3,strong,a{color:var(--a)}h3{font-size:17px;margin:21px 0 6px}p{margin:10px 0}nav,.map{display:grid;grid-template-columns:1fr 1fr;gap:8px}nav a,.map div,label{padding:10px 14px;background:#f0f5f8;border-radius:7px;display:block;margin:3px 0}nav b{margin-right:8px}small{float:right}a{text-decoration:none;font-weight:bold}a:hover{text-decoration:underline}pre{background:#112b40;color:#edfafa;padding:16px;border-radius:9px;font:14px/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;margin:5px 0 14px}aside,.goal,.tip{padding:12px 16px;border-left:4px solid var(--a);background:#e9f5f4}.tip{background:#fff5de;border-color:#dd9523}textarea{width:100%;height:90px;font:inherit}button{padding:9px 15px;background:white;border:0;border-radius:7px;cursor:pointer}header b{color:#8de1d2}input{accent-color:var(--a)}@media(max-width:720px){main{padding:8px}nav,.map{grid-template-columns:1fr}small{float:none}}@media print{body{background:white;font-size:10pt}section,article{break-before:page}section,article,main{padding:0}header{padding:12px}header,header b,pre{color:black;background:white}pre{font-size:9pt;border:1px solid #aaa;padding:6px}aside,pre,label{break-inside:avoid}h3{break-after:avoid}button,section>a{display:none}}:root{--a:#684498}article h2{margin-top:20px}pre{tab-size:2}@media print{h2{break-after:avoid}}.ex{border-left:4px solid var(--a);padding:12px 18px;background:#f5f8fb;margin-bottom:24px}.ex pre{background:#e5f2f0;color:#123c40}pre{white-space:pre-wrap;overflow-wrap:anywhere}button.copy{float:right;background:#dce8ed;color:#14364b;padding:5px 9px;margin:0 0 4px 8px}h3{clear:both}details{margin:12px 0}summary{cursor:pointer;color:var(--a);font-weight:bold}header p{color:white}@media print{button.copy{display:none}.ex pre{color:black}pre{break-inside:auto}} </style><main id="home"><header><b>RHEL 9.9　/　TERRAFORM × AZURE　　교수자용</b><h1>Ubuntu 두 대로 성적 관리 시스템 구축하기</h1>Apache · PHP · MySQL　/　8차시 × 50분　/　100점<p>이론 120분　·　실습 및 평가 280분</p><button onclick="window.print()">인쇄 / PDF 저장</button></header><article><strong>FIELD GUIDE　/　02　　실습 기록 읽는 법</strong><p>출력은 원본 코드에 맞춘 가상 예시다. 문서용 IP, 지문, 버전과 시간은 현장 값으로 대조한다. 복사 버튼은 명령 블록용이다. 각 줄의 성공을 확인하고 다음으로 넘어간다. 유료 생성과 삭제는 독립된 실습 그룹에서만 수행한다.</p><p>1~5차시와 7~8차시는 같은 RHEL 터미널을 유지한다. 6차시 터널은 별도 터미널에서 같은 프로젝트로 이동해 실행한다. Windows 명령만 PowerShell에서 실행한다. 8차시 전에 터널을 Ctrl+C로 종료한다.</p></article>
+<article><h2>차시별 실습</h2><nav><a href="#lab1"><b>01</b>제어 노드와 구독 준비 <small>10점</small></a><a href="#lab2"><b>02</b>주소 설계와 NSG 정책 <small>10점</small></a><a href="#lab3"><b>03</b>초기화 코드와 앱 완성 <small>15점</small></a><a href="#lab4"><b>04</b>Ubuntu VM 두 대 생성 <small>15점</small></a><a href="#lab5"><b>05</b>MySQL 스키마와 TLS <small>15점</small></a><a href="#lab6"><b>06</b>Apache와 PHP 연동 <small>15점</small></a><a href="#lab7"><b>07</b>CRUD와 데이터 검증 <small>10점</small></a><a href="#lab8"><b>08</b>장애 진단과 자원 회수 <small>10점</small></a></nav><h3>접속 경로</h3><p>RHEL 9.9 제어 노드에서 웹 공인 IP로 SSH 연결을 열고 로컬 8080을 웹의 127.0.0.1:80으로 전달한다. PHP는 웹의 사설 IP에서 DB로 TLS 연결을 만든다.</p><div class="map"><div><b>ubuntu-web　10.42.1.10</b><br>Apache + PHP / 관리자 SSH만 허용</div><div><b>ubuntu-db　10.42.2.10</b><br>MySQL / 웹에서만 TCP 22·3306 허용</div></div><p>Ubuntu 24.04 LTS · Korea Central · 전용 VNet 10.42.0.0/16 · DB 패키지 다운로드는 NAT Gateway 경유</p><aside>정답 폴더는 여섯 항목이 완성되어 있다. 2~3차시 실패 시연은 학생용 복사본에서 진행하고 정답 폴더에서는 수정 없이 검사한다. 평가 항목별 증거와 해석이 일치하면 만점, 부분 충족은 절반, 미제출은 0점으로 채점한다.</aside><p class="tip">VM, 디스크, 공인 IP 2개, NAT Gateway 등은 과금될 수 있다. 허용된 실습 구독과 전용 그룹만 사용한다. 앱에는 사용자 로그인과 역할 분리가 없다. 터널에 접근 가능한 사용자는 모든 행을 변경할 수 있으므로 가상 점수만 사용한다.</p><p>명령은 RHEL Bash에서 한 단계씩 실행한다. 오류가 나면 다음 단계로 넘어가지 않는다. 상태, 계획, 개인키, 암호, 세션 쿠키는 제출하지 않는다. <a href="#ops">자동 실행 및 문제 해결</a></p></article><section id="lab1"><strong>01 / 08　·　50분　·　10점</strong><h2>제어 노드와 구독 준비</h2><p class="goal">RHEL 9.9에서 일반 사용자로 SSH 키와 배포 범위를 준비한다.</p><h3>00–15분　개념과 설계</h3>기초 과정의 10.42.0.0/16 주소 설계를 새 전용 그룹에서 재현한다. 기존 그룹이나 상태를 가져오지 않는다. 별도 VNet 두 개가 같은 주소를 쓸 수 있지만 이 상태로 서로 피어링하지 않는다. Host-Only 전용 VM에는 승인된 외부 통신 경로와 DNS가 필요하다.<aside><b>시연 및 관찰</b>　같은 주소 대역과 같은 Azure 리소스의 차이를 짚는다. 계정 화면 공유 전에 식별자를 가린다.</aside><p class="tip"><b>실행 전 확인</b>　키 생성 시 암호를 설정한다. 기존 키는 덮어쓰지 않는다. 구독 오류나 미등록은 관리자에게 확인한다. sudo az login을 쓰면 인증 계정이 달라진다.</p><h3>15–25분　설치 상태 확인 · 없는 도구만 설치</h3><pre><code>cat /etc/redhat-release
+getenforce
+sudo dnf install -y dnf-plugins-core unzip openssh-clients python3
+sudo dnf config-manager --add-repo https://rpm.releases.hashicorp.com/RHEL/hashicorp.repo
+sudo dnf install -y terraform
+sudo rpm --import https://packages.microsoft.com/keys/microsoft.asc
+sudo dnf install -y https://packages.microsoft.com/config/rhel/9.0/packages-microsoft-prod.rpm
+sudo dnf install -y azure-cli
+terraform version
+az version</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>cat으로 OS를 읽고 getenforce로 SELinux를 확인한다. dnf install -y는 확인 질문을 승인한다. config-manager --add-repo는 저장소 추가, rpm --import는 서명키 등록이다. 설치 전 기관 정책과 저장소 신뢰를 확인한다. 이미 설치했다면 버전만 조회한다.</p><b>예상 출력 · 발췌</b><pre>Red Hat Enterprise Linux release 9.9
+Enforcing
+Terraform v1.x (1.7 이상)
+azure-cli 2.x</pre></div><h3>25–35분　ZIP을 복사한 디렉터리에서 시작</h3><pre><code>umask 077
+unzip Score8_v2_Key.zip
+cd score8-key
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+test -e ~/.ssh/score8 || test -e ~/.ssh/score8.pub || ssh-keygen -t rsa -b 4096 -f ~/.ssh/score8
+chmod 600 ~/.ssh/score8
+ssh-keygen -lf ~/.ssh/score8.pub
+eval &quot;$(ssh-agent -s)&quot;
+ssh-add ~/.ssh/score8</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>umask 077은 신규 파일의 그룹·기타 권한을 제한한다. unzip은 새 경로에서 실행한다. mkdir -p는 기존 디렉터리를 허용한다. chmod 700은 소유자만 디렉터리 접근, 600은 소유자만 파일 읽기·쓰기다. test -e가 실패할 때만 || 뒤를 실행한다. ssh-keygen -t rsa는 유형, -b 4096은 비트 수, -f는 파일, -l은 지문 표시다. ssh-agent -s가 출력하는 셸 설정을 eval로 반영하고 ssh-add로 키를 등록한다.</p><b>예상 출력 · 발췌</b><pre>Generating public/private rsa key pair.
+4096 SHA256:… nova@ansible (RSA)
+Agent pid 15234
+Identity added: /home/nova/.ssh/score8</pre></div><pre><code>ssh-add -l
+ssh-keygen -y -f ~/.ssh/score8 | ssh-keygen -lf -</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>-y는 기존 개인키에서 공개키를 추출한다. -f -는 표준 입력이다. 위 지문과 대조한다. .pub만 없을 때는 ssh-keygen -y -f ~/.ssh/score8 &gt; ~/.ssh/score8.pub 로 복원한다. 개인키가 없고 공개키만 남은 경우 덮어쓰지 않는다.</p><b>예상 출력 · 발췌</b><pre>4096 SHA256:… (RSA)</pre></div><h3>35–45분　계정 선택과 공급자 확인</h3><pre><code>az login --use-device-code
+az account list -o table
+read -rp &#x27;실습 구독 ID &gt; &#x27; SUB_ID
+az account set --subscription &quot;$SUB_ID&quot;
+export ARM_SUBSCRIPTION_ID=&quot;$(az account show --query id -o tsv)&quot;
+test -n &quot;$SUB_ID&quot; &amp;&amp; test &quot;$SUB_ID&quot; = &quot;$ARM_SUBSCRIPTION_ID&quot; &amp;&amp; echo MATCH
+for ns in Microsoft.Compute Microsoft.Network; do
+  printf &quot;%s &quot; &quot;$ns&quot;
+  az provider show -n &quot;$ns&quot; --query registrationState -o tsv
+done</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>--use-device-code는 브라우저에서 본인이 발급받은 코드로 인증한다. list -o table에서 Enabled인 SubscriptionId를 고른다. read -r은 역슬래시 보존, -p는 안내문 표시다. set --subscription은 기본 구독 선택, show --query id는 id 추출, -o tsv는 문자열 출력이다. export는 Terraform 자식 프로세스에 전달한다. test -n은 빈 값 검사, =는 일치 검사다. &amp;&amp; 앞 단계 실패 시 중단한다. provider show -n은 공급자 이름을 지정한다.</p><b>예상 출력 · 발췌</b><pre>실습 구독 ID &gt; [본인 구독]
+MATCH
+Microsoft.Compute Registered
+Microsoft.Network Registered</pre></div><aside><b>예상 결과</b>　Enforcing · Terraform 1.7 이상 2.0 미만 · MATCH · Registered 2개</aside><h3>45–50분　확인과 평가</h3><label><input type="checkbox"> 환경과 키 지문 확인　5점</label><label><input type="checkbox"> 구독 일치와 두 공급자 등록 확인　5점</label><p><b>확인 질문</b>　기존 기초 과정의 폴더에서 실행하면 어떤 문제가 생길까?</p><aside><b>모범 답안</b>　기존 상태와 새 코드가 비교되어 기존 자원의 교체 또는 삭제가 계획될 수 있다. 별도 폴더에서 빈 상태로 시작한다.</aside><a href="#home">↑ 차시 목록</a></section><section id="lab2"><strong>02 / 08　·　50분　·　10점</strong><h2>주소 설계와 NSG 정책</h2><p class="goal">서브넷과 호스트 주소를 계산하고 관리 접속과 DB 통신의 출발지를 구분한다.</p><h3>00–15분　개념과 설계</h3>cidrsubnet은 /16에 8비트를 더한다. cidrhost(prefix,10)은 각 /24에서 끝자리가 10인 주소를 만든다. 웹 NIC는 관리자 공인 IPv4 하나의 SSH만, DB NIC는 웹 사설 IP의 SSH와 MySQL만 허용한다. 우선순위 200의 나머지 인바운드 거부 규칙은 기본 VNet 허용보다 앞선다.<aside><b>시연 및 관찰</b>　실습실 NAT 출구와 RHEL 사설 주소를 구별시킨다. ssh -J에서 웹이 DB로 여는 연결의 출발지를 그린다.</aside><p class="tip"><b>실행 전 확인</b>　lab_id는 개인별 소문자·숫자 3~16자다. 문서용 203.0.113.12를 RHEL이 실제로 외부에 보이는 공인 IPv4로 교체하고 /32를 유지한다. 사설 IP는 사용할 수 없다. ① db 서브넷 번호를 바로잡고 ② DB용 포트 목록에 MySQL을 추가한다. 수정한 TODO 주석은 지운다. SKU 제한과 지역·제품군 vCPU 여유를 확인하고 필요하면 허용된 x64 크기로 변경한다.</p><h3>15–25분　실습 변수 준비</h3><pre><code>curl -4 -fsS https://api.ipify.org &amp;&amp; echo
+cp -n terraform.tfvars.example terraform.tfvars
+vi terraform.tfvars
+chmod 600 terraform.tfvars
+terraform fmt terraform.tfvars
+cat terraform.tfvars
+az vm list-skus -l koreacentral --size Standard_B2als_v2 --all -o table
+az vm list-usage -l koreacentral -o table
+az vm image show -l koreacentral --urn Canonical:ubuntu-24_04-lts:server:latest -o table</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>cp -n은 기존 설정을 보존한다. vi에서 i로 편집 후 Esc와 :wq로 저장한다. curl -4는 IPv4, -f는 HTTP 오류 처리, -sS는 진행 표시 생략 및 오류 표시다. -l은 리전, --size는 크기 필터, --all은 제한된 SKU도 표시한다. list-usage로 사용량과 한도를 비교하고 --urn으로 이미지 식별자를 확인한다. 공인 IP 조회 서비스는 기관이 허용할 때만 사용한다.</p><b>예상 출력 · 발췌</b><pre>lab_id = &quot;nova01&quot;
+admin_cidr = &quot;198.51.100.25/32&quot;
+vm_size = &quot;Standard_B2als_v2&quot;
+public_key = &quot;~/.ssh/score8.pub&quot;
+KoreaCentral · Standard_B2als_v2 · 제한 여부 확인</pre></div><h3>25–35분　①② 수정 전후 비교</h3><pre><code>cat model.tf
+bash scripts/local.sh
+vi model.tf
+terraform fmt model.tf
+bash scripts/local.sh
+terraform fmt -check -diff</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>local.sh는 mktemp -d로 만든 임시 디렉터리에서 모델만 검사한다. -chdir은 작업 경로, init -backend=false는 상태 저장소 초기화 생략, -input=false는 질문 차단, test -no-color는 색상 없는 테스트다. fmt는 정렬하고 -check -diff는 수정 없이 차이를 보여준다.</p><b>예상 출력 · 발췌</b><pre>수정 전 학생본  1 passed, 2 failed.
+수정 후  Success! 3 passed, 0 failed.</pre></div><h3>35–45분　NIC와 NAT 흐름 추적</h3><pre><code>cat compute.tf
+grep -nE &#x27;priority|source_address|destination_port|public_ip_address_id|depends_on&#x27; compute.tf</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>grep -nE는 줄 번호와 확장 정규식을 사용한다. |로 여러 속성을 찾는다. priority 100을 먼저 적용하고 나머지 인바운드는 200에서 차단한다. depends_on은 VM보다 먼저 연결할 자원을 지정한다.</p><b>예상 출력 · 발췌</b><pre>AllowLab 100 / DenyRemaining 200
+Web SSH 22 · DB 22, 3306 · NAT 아웃바운드</pre></div><pre><code>ip route
+ip route get 1.1.1.1</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>get은 선택 경로와 로컬 출발지를 보여준다. NAT 뒤에서 보이는 주소와 인터넷 출구 주소를 구분한다.</p><b>예상 출력 · 발췌</b><pre>default via … dev ens…</pre></div><aside><b>예상 결과</b>　학습용 최초 2개 실패 → 수정 후 3 passed · 웹 10.42.1.10 · DB 10.42.2.10</aside><h3>45–50분　확인과 평가</h3><label><input type="checkbox"> 두 사설 주소 계산과 로컬 결과　5점</label><label><input type="checkbox"> NSG 출발지·포트와 NAT 설명　5점</label><p><b>확인 질문</b>　NAT의 공인 IP로 DB에 SSH 접속할 수 있을까?</p><aside><b>모범 답안</b>　NAT는 DB 서브넷의 아웃바운드 연결을 제공한다. 관리 연결은 웹을 경유하며 DB NIC에는 공인 주소가 없다.</aside><a href="#home">↑ 차시 목록</a></section><section id="lab3"><strong>03 / 08　·　50분　·　15점</strong><h2>초기화 코드와 앱 완성</h2><p class="goal">cloud-init, SQL, PHP에서 빠진 네 항목을 완성하고 배포 가능 여부를 판정한다.</p><h3>00–15분　개념과 설계</h3>VM의 custom_data에 넣는 cloud-init은 최초 부팅 패키지 설치용이다. 이후 DB와 웹 구성은 SSH로 수행한다. 비밀번호는 DB에서 생성하므로 Terraform 변수나 cloud-init에 쓰지 않는다. 학생 데이터는 MySQL의 생성 열에서 계산한다.<aside><b>시연 및 관찰</b>　평균 계산과 WHERE 조건을 동료가 검토하도록 한다. check.sh는 정적 점검이라 동작 시험이 추가로 필요하다.</aside><p class="tip"><b>실행 전 확인</b>　정적 검사는 예제와 같은 대소문자·포트 순서·수식 형태를 사용한다. ③ Apache의 PHP가 MySQL에 연결하도록 Ubuntu PHP MySQL 패키지를 넣는다. ④ ROUND 함수로 (kor + eng + math)를 3으로 나눈 평균을 소수점 두 자리로 반올림한다. ⑤ PDO의 MYSQL_ATTR_SSL_VERIFY_SERVER_CERT 옵션을 true로 활성화한다. ⑥ 삭제문은 student_no와 위치 매개변수 하나를 사용한다. TODO 주석을 모두 지운다. grep 결과 없음은 정상이다. 기존 그룹이 있다면 lab_id부터 바꿔 다시 확인한다.</p><h3>15–25분　③ 웹 패키지와 ④ 평균식</h3><pre><code>cat cloud/*.yml
+vi cloud/web.yml
+vi app/schema.sql
+cat app/schema.sql</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>*.yml은 두 초기화 파일을 선택한다. package_update는 APT 목록 갱신, packages는 설치할 패키지, systemctl enable --now는 부팅 시 시작과 즉시 실행이다. filebase64는 전달용 인코딩이다. SQL CHECK는 0~100을 제한하고 STORED는 계산 결과를 저장한다.</p><b>예상 출력 · 발췌</b><pre>web.yml → apache2, PHP 모듈, mysql-client, curl, python3
+db.yml → mysql-server, openssl
+90 + 80 + 70 → 240 / 80.00</pre></div><h3>25–35분　⑤ 서버 인증과 ⑥ 삭제 조건</h3><pre><code>vi app/connect.php
+vi app/index.php
+grep -n TODO model.tf cloud/* app/*
+bash scripts/check.sh</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>grep -n은 TODO 위치를 표시한다. 미발견 종료 코드 1은 여기서는 정상이다. check.sh는 문자열 검사와 fmt -check, bash -n 구문 검사를 수행한다. 검사가 실패하면 첫 오류부터 고친다.</p><b>예상 출력 · 발췌</b><pre>PASS source checks</pre></div><h3>35–45분　공급자와 그룹명 확인</h3><pre><code>terraform init -input=false
+terraform providers
+terraform validate
+terraform console &lt;&lt;&lt;&#x27;local.group_name&#x27;
+read -rp &quot;위와 동일한 그룹 이름 입력 (따옴표 제외) &gt; &quot; RG
+az group exists -n &quot;$RG&quot;</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>init은 백엔드와 플러그인을 준비한다. -input=false는 입력 질문을 끈다. providers는 요구 공급자를 보여준다. 잠금 파일의 AzureRM은 4.81.0이며 -upgrade는 재현성이 필요할 때 피한다. validate는 구성과 속성을 검사하고 -json은 자동 채점에 쓴다. console의 &lt;&lt;&lt;는 표현식을 표준 입력으로 전달한다. group exists -n은 그룹 존재 여부다.</p><b>예상 출력 · 발췌</b><pre>Terraform has been successfully initialized!
+Success! The configuration is valid.
+&quot;rg-tf-score-nova01&quot;
+false</pre></div><pre><code>terraform console &lt;&lt;&lt;&#x27;local.ips&#x27;
+terraform console &lt;&lt;&lt;&#x27;fileexists(pathexpand(var.public_key))&#x27;</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>pathexpand는 홈 경로를 확장하고 fileexists는 파일 존재만 검사한다. Terraform과 SSH는 같은 계정으로 실행한다.</p><b>예상 출력 · 발췌</b><pre>db = &quot;10.42.2.10&quot; / web = &quot;10.42.1.10&quot;
+true</pre></div><aside><b>예상 결과</b>　TODO 없음 · PASS source checks · 구성 검증 성공 · 최초 그룹 존재 여부 false</aside><h3>45–50분　확인과 평가</h3><label><input type="checkbox"> 패키지·평균식 완성　7점</label><label><input type="checkbox"> 서버 인증 및 삭제 조건, 검증 성공　8점</label><p><b>확인 질문</b>　왜 custom_data에 DB 비밀번호를 넣지 않는가?</p><aside><b>모범 답안</b>　Base64 인코딩으로 비밀이 보호되지 않으며 상태와 배포 자료에 남을 수 있다. 이 과정에서는 VM에서 생성하고 SSH로 전달한다.</aside><a href="#home">↑ 차시 목록</a></section><section id="lab4"><strong>04 / 08　·　50분　·　15점</strong><h2>Ubuntu VM 두 대 생성</h2><p class="goal">배포 계획의 리소스 수와 주소를 확인한 뒤 두 VM을 만든다.</p><h3>00–15분　개념과 설계</h3>그룹·VNet·서브넷 4개, 공인 IP 2개, NAT와 연결 3개, NSG 2개, NIC 2개, NIC와 NSG 연결 2개, VM 2개로 Terraform 관리 객체는 17개다. 클라우드 포털의 표시 행 수와는 다를 수 있다.<aside><b>시연 및 관찰</b>　비용 발생 시점을 알리고 실제 과금 정책을 확인한다. Resource SKU 제한과 일시적인 용량 부족을 구별한다.</aside><p class="tip"><b>실행 전 확인</b>　저장된 계획 적용은 즉시 시작된다. Run Command 권한이 없으면 담당자에게 신뢰할 수 있는 경로로 지문을 받는다. SSH 최초 연결 시 해당 알고리즘 지문을 대조한다. 할당 실패 시 상태를 유지하고 오류 코드, 제한, 부분 생성 대상을 확인한다. 최초 17개 검사는 부분 배포 복구에 적용되지 않는다.</p><h3>15–25분　생성 계획 검사</h3><pre><code>set -o pipefail
+az account show -o table
+echo &quot;$ARM_SUBSCRIPTION_ID&quot;
+terraform plan -input=false -out=create.tfplan
+terraform show -json create.tfplan | python3 scripts/plan.py create
+terraform show create.tfplan</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>pipefail은 파이프 앞 명령의 실패도 반영한다. plan -out은 적용할 계획을 저장하고 show -json은 구조화된 데이터를 plan.py에 전달한다. + 생성, ~ 수정, - 삭제, -/+ 교체를 뜻한다. known after apply는 적용 후 확정된다. 계획 파일과 JSON은 비공개로 관리한다.</p><b>예상 출력 · 발췌</b><pre>Plan: 17 to add, 0 to change, 0 to destroy.
+Saved the plan to: create.tfplan
+PASS create 17</pre></div><h3>25–35분　구독·그룹명·크기·IP·NSG 검토 후 적용</h3><pre><code>bash scripts/review.sh create
+RG=$(terraform output -raw resource_group)
+terraform output
+terraform state list
+az vm list -g &quot;$RG&quot; -d -o table
+az network nic show -g &quot;$RG&quot; -n nic-db --query &#x27;ipConfigurations[].{ip:privateIPAddress,pip:publicIPAddress.id}&#x27;</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>검토 스크립트는 계획의 그룹명을 다시 읽고 구독과 신규 그룹 여부를 검사한 후 terraform apply create.tfplan을 실행한다. 저장 계획은 별도 yes 없이 적용된다. output -raw는 인용부호 없는 단일 값, state list는 주소 목록이다. vm list -g는 그룹, -d는 상태·IP 포함, nic show -n은 NIC 선택이다.</p><b>예상 출력 · 발췌</b><pre>Apply complete! Resources: 17 added, 0 changed, 0 destroyed.
+db_ip = &quot;10.42.2.10&quot;
+web_ip = &quot;192.0.2.10&quot;
+ubuntu-web  VM running
+ubuntu-db   VM running
+nic-db  ip=10.42.2.10  pip=null</pre></div><pre><code>terraform state list | wc -l
+terraform state show &#x27;azurerm_linux_virtual_machine.tier[&quot;web&quot;]&#x27;
+terraform output -raw web_ip
+az resource list -g &quot;$RG&quot; -o table</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>wc -l은 줄 수다. state show의 주소는 따옴표로 보호한다. 출력 전체를 제출하지 않는다. Azure의 디스크와 Terraform 연결 객체를 구별한다.</p><b>예상 출력 · 발췌</b><pre>17
+name = ubuntu-web
+192.0.2.10
+nat-db · pip-web · pip-nat · nic-web · nic-db …</pre></div><h3>35–45분　SSH 설정 생성 및 호스트 지문 확보</h3><pre><code>bash deploy.sh config
+for VM in ubuntu-web ubuntu-db; do
+  az vm run-command invoke -g &quot;$RG&quot; -n &quot;$VM&quot; --command-id RunShellScript --scripts &#x27;for f in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf &quot;$f&quot;; done&#x27; --query &#x27;value[0].message&#x27; -o tsv
+done</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>config는 출력값을 .run/ssh에 기록한다. run-command invoke는 VM Agent를 사용한다. --command-id는 셸 유형, --scripts는 실행문, --query는 첫 메시지를 선택한다. ssh-keygen -lf는 서버 공개키별 지문을 출력한다. VM 이름과 키 알고리즘이 모두 일치하는 지문만 승인한다.</p><b>예상 출력 · 발췌</b><pre>PASS source checks
+/home/nova/score8-key/.run/ssh
+ubuntu-web 256 SHA256:…web… (ED25519)
+ubuntu-db  256 SHA256:…db… (ED25519)</pre></div><pre><code>cat .run/ssh
+ssh -F .run/ssh -G score-db | grep -E &#x27;^(user |hostname |identityfile |proxyjump |identitiesonly )&#x27;</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>-G는 연결 없이 최종 설정을 계산한다. ProxyJump는 웹을 경유하고 개인키는 RHEL에 둔다. IdentitiesOnly는 키 선택을 제한한다. StrictHostKeyChecking ask로 첫 지문을 대조하며 UserKnownHostsFile은 .run/known_hosts다. ConnectTimeout 15는 초기 연결 제한, ServerAliveInterval 30은 무응답 확인 간격이다.</p><b>예상 출력 · 발췌</b><pre>user azureuser
+hostname 10.42.2.10
+identitiesonly yes
+identityfile /home/nova/.ssh/score8
+proxyjump score-web</pre></div><aside><b>예상 결과</b>　PASS create 17 · VM 2대 running · DB의 pip는 null · 지문은 VM별로 기록</aside><h3>45–50분　확인과 평가</h3><label><input type="checkbox"> 17개 계획 및 생성 결과　7점</label><label><input type="checkbox"> DB 공인 IP 부재와 호스트 지문 확인　8점</label><p><b>확인 질문</b>　VM이 running이면 패키지 설치도 끝났을까?</p><aside><b>모범 답안</b>　전원 상태와 cloud-init 완료 시점은 다르다. deploy.sh가 cloud-init status --wait의 성공을 확인한 뒤 진행한다.</aside><a href="#home">↑ 차시 목록</a></section><section id="lab5"><strong>05 / 08　·　50분　·　15점</strong><h2>MySQL 스키마와 TLS</h2><p>db.sh 읽기 가이드　install -d -m 700은 root 전용 디렉터리를 만든다. rand -hex 24는 난수 24바이트를 48자리로 기록한다. req -x509는 자체 서명 CA, -newkey rsa:3072는 CA 키, -nodes는 암호 없는 키 파일, -days는 유효 일수, -subj는 주체, -addext는 CA 속성이다. -keyout은 키 파일, -out은 결과다. 서버 RSA 2048 CSR은 x509 -req로 서명한다. -CA와 -CAkey는 발급자 인증서와 키, -CAcreateserial은 일련번호 파일, -extfile은 DNS·IP SAN 및 serverAuth를 지정한다. CA는 365일, 서버는 180일이다. -checkend 86400은 하루 이내 만료 여부를 검사한다. 인증서를 재발급하면 web 단계도 다시 실행한다. CA 개인키는 DB에만 남긴다.</p><p class="goal">DB에 점수 테이블과 전용 계정을 만들고 암호화 요구 조건을 확인한다.</p><h3>00–15분　개념과 설계</h3>ProxyJump는 웹 서버를 경유해 RHEL에서 DB까지 SSH 연결을 만든다. 개인키는 제어 노드에 남는다. DB 스크립트는 실습 CA와 db.score.test 인증서, 난수 암호를 생성한다. scoreapp은 10.42.1.10에서만 접속하고 sungjuk.score에 대한 네 가지 DML 권한을 받는다.<aside><b>시연 및 관찰</b>　DB 호스트의 주소와 접속을 시도하는 클라이언트 주소를 칠판에 따로 적는다. 재실행은 기존 테이블을 보존하며 스키마 마이그레이션을 하지 않는다.</aside><p class="tip"><b>실행 전 확인</b>　지문이 다르면 중단한다. 초기화 오류는 해당 VM의 sudo tail -n 60 /var/log/cloud-init-output.log로 확인한다. MySQL 실패 시 sudo journalctl -u mysql -n 40을 읽는다. 0x73636f7265617070은 scoreapp의 바이트 표기다. DB 로컬 소켓의 빈 Ssl_cipher는 원격 연결의 암호화 여부를 보여 주지 않는다.</p><h3>15–25분　연결과 초기화 확인</h3><pre><code>ssh -F .run/ssh score-web &#x27;hostname; sudo cloud-init status --wait --long&#x27;
+ssh -F .run/ssh score-db &#x27;hostname; sudo cloud-init status --wait --long&#x27;
+cat scripts/db.sh</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>ssh -F는 전용 설정 경로, hostname은 원격 호스트명이다. cloud-init status --wait는 완료 대기, --long은 상세 진단이다. 0 정상, 1 실패, 2 복구 가능 오류다. deploy.sh는 SSH 연결을 최대 30회 재시도하며 매 실패 후 5초 쉰다. 초기화 대기는 별도다.</p><b>예상 출력 · 발췌</b><pre>ubuntu-web
+status: done
+errors: []
+ubuntu-db
+status: done
+errors: []</pre></div><pre><code>for h in score-web score-db; do
+ ssh -F .run/ssh &quot;$h&quot; &#x27;sudo cloud-init status --long
+ sudo tail -n 25 /var/log/cloud-init-output.log
+ sudo journalctl -u cloud-final.service -b -n 15 --no-pager&#x27;
+done
+ssh -F .run/ssh score-web &#x27;systemctl is-active apache2; php -v; mysql --version&#x27;
+ssh -F .run/ssh score-db &#x27;sudo mysql -e &quot;SELECT VERSION()&quot;&#x27;</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>tail -n은 마지막 줄 수다. journalctl -u로 서비스, -b로 현 부팅을 제한한다. --no-pager는 한 번에 출력한다. APT 오류면 DNS, NAT, 저장소를 점검한다. 로그에 비밀이 있으면 공유하지 않는다.</p><b>예상 출력 · 발췌</b><pre>Cloud-init … finished
+active
+PHP 8.3.x
+mysql Ver 8.0.x</pre></div><h3>25–35분　스키마 자동 구성</h3><pre><code>bash deploy.sh db
+ssh -F .run/ssh score-db &#x27;sudo systemctl is-active mysql; sudo ss -lnt | grep 3306&#x27;
+ssh -F .run/ssh score-db &#x27;sudo mysql -e &quot;SHOW CREATE TABLE sungjuk.score&quot;&#x27;</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>db는 scp -F로 db.sh와 schema.sql을 보내고 sudo bash로 실행한다. systemctl is-active는 서비스 상태다. ss -lnt는 수신 중인 TCP 소켓을 숫자로 출력한다. mysql -e는 SQL 실행 후 종료한다. SHOW CREATE TABLE로 CHECK와 계산식을 확인한다.</p><b>예상 출력 · 발췌</b><pre>server.pem: OK
+@@require_secure_transport
+1
+active
+LISTEN 0 151 10.42.2.10:3306
+CREATE TABLE score (…)</pre></div><h3>35–45분　인증서와 접속 조건 확인</h3><pre><code>ssh -F .run/ssh score-db &#x27;sudo openssl x509 -in /root/score8/server.pem -noout -dates -ext subjectAltName&#x27;
+ssh -F .run/ssh score-db &#x27;sudo mysql -e &quot;SELECT @@bind_address, @@require_secure_transport; SELECT user,host,ssl_type FROM mysql.user WHERE user=0x73636f7265617070;&quot;&#x27;</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>x509 -in은 입력, -noout은 PEM 본문 생략, -dates는 유효기간, -ext는 확장 조회다. @@bind_address는 수신 주소다. ssl_type ANY는 REQUIRE SSL 계정이다. 권한은 sungjuk.score의 SELECT, INSERT, UPDATE, DELETE로 제한한다.</p><b>예상 출력 · 발췌</b><pre>DNS:db.score.test, IP Address:10.42.2.10
+10.42.2.10   1
+scoreapp   10.42.1.10   ANY</pre></div><pre><code>ssh -F .run/ssh score-db &#x27;sudo openssl verify -CAfile /root/score8/ca.pem -verify_hostname db.score.test /root/score8/server.pem&#x27;
+ssh -F .run/ssh score-db &#x27;sudo cat /etc/mysql/mysql.conf.d/zz-score.cnf&#x27;
+ssh -F .run/ssh score-db &#x27;sudo mysql&#x27; &lt;&lt;&#x27;SQL&#x27;
+SHOW GRANTS FOR &#x27;scoreapp&#x27;@&#x27;10.42.1.10&#x27;;
+SHOW GLOBAL VARIABLES LIKE &#x27;tls_version&#x27;;
+SQL</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>-CAfile은 신뢰 기준, -verify_hostname은 DNS SAN 대조다. 저장 파일과 발급 관계를 검사한다. 허용 버전 목록과 실제 협상 버전은 다르다. DB의 sudo mysql은 로컬 소켓이라 Ssl_cipher가 비어도 정상일 수 있다.</p><b>예상 출력 · 발췌</b><pre>/root/score8/server.pem: OK
+bind-address=10.42.2.10
+require_secure_transport=ON
+REQUIRE SSL · SELECT, INSERT, UPDATE, DELETE
+tls_version TLSv1.2,TLSv1.3</pre></div><aside><b>예상 결과</b>　server.pem: OK · mysql active · 10.42.2.10 · require_secure_transport=1 · scoreapp / 10.42.1.10 / ANY</aside><h3>45–50분　확인과 평가</h3><label><input type="checkbox"> 테이블 구조·권한 기록　7점</label><label><input type="checkbox"> 서버 인증서 SAN 및 TLS 요구 확인　8점</label><p><b>확인 질문</b>　ERROR 1130을 만나면 어느 값을 대조할까?</p><aside><b>모범 답안</b>　실제 웹 사설 IP와 MySQL 계정의 host를 대조한다. 이 실습은 원격 root와 모든 호스트를 허용하는 계정을 사용하지 않는다.</aside><a href="#home">↑ 차시 목록</a><details><summary>원본 읽기 · scripts/db.sh　/　직접 붙여넣지 않기</summary><pre>#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+install -d -m 700 /root/score8
+cd /root/score8
+if [[ ! -s db.pass ]]; then openssl rand -hex 24 &gt;db.pass; fi
+pw=$(cat db.pass)
+[[ $pw =~ ^[0-9a-f]{48}$ ]]
+if ! openssl verify -CAfile ca.pem -verify_hostname db.score.test server.pem &gt;/dev/null 2&gt;&amp;1 || ! openssl x509 -in server.pem -checkend 86400 -noout &gt;/dev/null 2&gt;&amp;1 || [[ ! -s server.key ]]; then
+ openssl req -x509 -newkey rsa:3072 -nodes -days 365 -subj /CN=Score8-Lab-CA -addext basicConstraints=critical,CA:TRUE -keyout ca.key -out ca.pem
+ openssl req -newkey rsa:2048 -nodes -subj /CN=db.score.test -keyout server.key -out server.csr
+ printf &#x27;%s\n&#x27; &#x27;subjectAltName=DNS:db.score.test,IP:10.42.2.10&#x27; &#x27;extendedKeyUsage=serverAuth&#x27; &#x27;basicConstraints=CA:FALSE&#x27; &gt;ext
+ openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 180 -extfile ext -out server.pem
+fi
+openssl verify -CAfile ca.pem -verify_hostname db.score.test server.pem
+for item in ca.pem server.pem server.key; do install -m 600 -o mysql -g mysql &quot;$item&quot; &quot;/var/lib/mysql/score-$item&quot;; done
+cat &gt;/etc/mysql/mysql.conf.d/zz-score.cnf &lt;&lt;&#x27;CONF&#x27;
+[mysqld]
+bind-address=10.42.2.10
+require_secure_transport=ON
+ssl_ca=/var/lib/mysql/score-ca.pem
+ssl_cert=/var/lib/mysql/score-server.pem
+ssl_key=/var/lib/mysql/score-server.key
+CONF
+chmod 644 /etc/mysql/mysql.conf.d/zz-score.cnf
+systemctl restart mysql
+mysql &lt;/home/azureuser/score8/schema.sql
+mysql &lt;&lt;SQL
+CREATE USER IF NOT EXISTS &#x27;scoreapp&#x27;@&#x27;10.42.1.10&#x27; IDENTIFIED BY &#x27;$pw&#x27; REQUIRE SSL;
+ALTER USER &#x27;scoreapp&#x27;@&#x27;10.42.1.10&#x27; IDENTIFIED BY &#x27;$pw&#x27; REQUIRE SSL;
+GRANT SELECT, INSERT, UPDATE, DELETE ON sungjuk.score TO &#x27;scoreapp&#x27;@&#x27;10.42.1.10&#x27;;
+SELECT @@require_secure_transport;
+SHOW GRANTS FOR &#x27;scoreapp&#x27;@&#x27;10.42.1.10&#x27;;
+SQL
+</pre></details></section><section id="lab6"><strong>06 / 08　·　50분　·　15점</strong><h2>Apache와 PHP 연동</h2><p>web.sh는 전용 VM의 ports.conf를 교체한다. a2dissite로 기본 사이트를 끄고 a2ensite로 score8을 켠다. Require local은 로컬만 허용한다. /etc/score8은 750, 내부 파일은 root:www-data 640이다. PDO의 ERRMODE_EXCEPTION은 오류를 예외로 전달하고 EMULATE_PREPARES=false는 DB 바인딩을 사용한다. db.pass를 출력하거나 bash -x를 사용하지 않는다.</p><p class="goal">DB 서버 인증을 적용하고 SSH 터널로 성적 화면을 연다.</p><h3>00–15분　개념과 설계</h3>웹 배포는 DB에서 CA 공개 인증서와 암호를 받아 웹 루트 밖에 보관한다. PHP는 PDO로 서버 인증서와 이름을 검증하고 실제 세션에 암호군이 없으면 중단한다. Apache는 루프백에서만 듣는다. HTTP는 SSH 터널 안에 실리며 브라우저 HTTPS 설정은 포함하지 않는다.<aside><b>시연 및 관찰</b>　각 터널의 localhost가 어느 장비인지 묻는다. 암호 파일 내용을 화면에 출력하거나 제출하지 않도록 한다.</aside><p class="tip"><b>실행 전 확인</b>　RHEL 브라우저에서 http://127.0.0.1:8080/ 을 연다. RHEL이 터미널 전용이면 아래 Windows 안내를 사용한다. 503은 웹의 sudo tail -n 40 /var/log/apache2/error.log, db.score.test 주소, CA 권한과 SAN을 확인한다. 인증서 검증은 유지한다.</p><h3>15–25분　웹 구성과 연결 검사</h3><pre><code>bash deploy.sh web
+ssh -F .run/ssh score-web &#x27;sudo apache2ctl configtest; php -m | grep pdo_mysql; getent hosts db.score.test&#x27;
+ssh -F .run/ssh score-web &#x27;sudo ls -l /etc/score8; sudo ss -lnt | grep &quot;:80 &quot;&#x27;</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>web은 index.php, connect.php, web.sh, smoke.py를 전송한다. install -m 640 -g www-data로 CA와 암호 파일을 설치한다. php -l은 구문 검사, -m은 모듈 목록이다. getent hosts는 이름 해석, apache2ctl configtest는 설정 문법을 검사한다. ls -l에서 소유자와 그룹도 확인한다.</p><b>예상 출력 · 발췌</b><pre>No syntax errors detected in index.php
+Syntax OK
+TLS TLS_AES_256_GCM_SHA384
+pdo_mysql
+10.42.2.10 db.score.test
+LISTEN 0 511 127.0.0.1:80</pre></div><h3>25–35분　웹에서 원격 MySQL 세션 확인</h3><pre><code>ssh -F .run/ssh score-web &#x27;curl -fsS http://127.0.0.1/ | grep &quot;MySQL TLS&quot;&#x27;
+ssh -F .run/ssh score-web &#x27;sudo -u www-data php&#x27; &lt;&lt;&#x27;PHP&#x27;
+&lt;?php
+require &#x27;/etc/score8/connect.php&#x27;;
+foreach ([&#x27;Ssl_cipher&#x27;,&#x27;Ssl_version&#x27;] as $key) {
+    print_r($pdo-&gt;query(&quot;SHOW SESSION STATUS LIKE &#x27;$key&#x27;&quot;)-&gt;fetch(PDO::FETCH_NUM));
+}
+PHP</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>curl -fsS는 HTTP 오류 시 실패한다. sudo -u는 웹 실행 계정을 지정한다. 인용한 PHP 종료 표시는 로컬 셸의 변수 치환을 막는다. PDO가 CA와 서버 인증서를 검증한 동일 세션에서 상태 두 개를 조회한다.</p><b>예상 출력 · 발췌</b><pre>MySQL TLS TLS_AES_256_GCM_SHA384
+[0] =&gt; Ssl_cipher   [1] =&gt; TLS_AES_256_GCM_SHA384
+[0] =&gt; Ssl_version  [1] =&gt; TLSv1.3</pre></div><pre><code>bash scripts/tls-check.sh</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>웹에서 별도 TCP 세션을 만든다. --defaults-extra-file은 첫 옵션이며 /run 임시 파일을 종료 시 제거한다. --protocol=TCP와 --port=3306은 소켓 접속을 피한다. --ssl-ca는 신뢰 CA, VERIFY_IDENTITY는 이름까지 검증한다. REQUIRED는 암호화만 요구하고 VERIFY_CA는 발급 관계도 확인한다. --table은 표, -e는 SQL 실행 후 종료다.</p><b>예상 출력 · 발췌</b><pre>scoreapp@10.42.1.10 | sungjuk
+Ssl_version | TLSv1.3
+Ssl_cipher | TLS_AES_256_GCM_SHA384
+student_count | 0</pre></div><h3>35–45분　별도 RHEL 터미널에서 프로젝트로 이동 후 유지</h3><pre><code>ssh -F .run/ssh -o ExitOnForwardFailure=yes -N -L 127.0.0.1:8080:127.0.0.1:80 score-web</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>-N은 셸 실행 없이 대기한다. -L은 왼쪽 RHEL의 8080에서 오른쪽 웹의 80으로 전달한다. -o ExitOnForwardFailure=yes는 수신 포트 설정 실패 시 종료한다. 정상이라도 원격 HTTP 응답은 따로 확인한다. 이 터미널은 유지한다.</p><b>예상 출력 · 발췌</b><pre>정상 시 출력 없이 대기 · 다른 RHEL 터미널에서 curl -I http://127.0.0.1:8080/ → HTTP/1.1 200 OK</pre></div><h3>Windows 11 브라우저 사용</h3><p>RHEL 터널을 유지한다. Windows에서 RHEL 제어 노드에 SSH 로그인이 가능한 경우 PowerShell에서 다음을 실행하고 Windows의 http://127.0.0.1:18080/ 을 연다. Windows와 RHEL은 별도 장비다.</p><pre><code>Test-NetConnection 192.168.201.50 -Port 22
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18080:127.0.0.1:8080 nova@192.168.201.50</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>Windows PowerShell 전용이다. -L 왼쪽은 Windows 18080, 오른쪽은 RHEL 8080이다. Windows에서 RHEL SSH가 가능한지 Test-NetConnection으로 검사한다. 터널 둘 다 유지하고 브라우저에서 접속한다.</p><b>예상 출력 · 발췌</b><pre>TcpTestSucceeded : True
+http://127.0.0.1:18080/ → 성적 관리</pre></div><aside><b>예상 결과</b>　Apache Syntax OK · pdo_mysql · 127.0.0.1:80 · Ssl_cipher와 Ssl_version에 실제 값 표시</aside><h3>45–50분　확인과 평가</h3><label><input type="checkbox"> 웹 서비스와 파일 권한 확인　7점</label><label><input type="checkbox"> 세션 암호군·버전과 접속 화면 확인　8점</label><p><b>확인 질문</b>　브라우저 주소가 HTTP인데 어떤 구간이 보호될까?</p><aside><b>모범 답안</b>　RHEL과 웹 사이는 SSH 포워딩, PHP와 MySQL 사이는 TLS다. 로컬 브라우저와 루프백 구간은 HTTP다.</aside><a href="#home">↑ 차시 목록</a><details><summary>원본 읽기 · scripts/web.sh　/　직접 붙여넣지 않기</summary><pre>#!/usr/bin/env bash
+set -euo pipefail
+cd /home/azureuser/score8
+php -l index.php
+php -l connect.php
+grep -q &#x27;^10\.42\.2\.10 db\.score\.test$&#x27; /etc/hosts || echo &#x27;10.42.2.10 db.score.test&#x27; &gt;&gt; /etc/hosts
+install -d -m 755 /var/www/score8
+install -m 644 index.php /var/www/score8/
+install -m 640 -g www-data connect.php /etc/score8/
+cat &gt;/etc/apache2/sites-available/score8.conf &lt;&lt;&#x27;CONF&#x27;
+&lt;VirtualHost 127.0.0.1:80&gt;
+ DocumentRoot /var/www/score8
+ &lt;Directory /var/www/score8&gt;
+  Options -Indexes
+  AllowOverride None
+  Require local
+ &lt;/Directory&gt;
+&lt;/VirtualHost&gt;
+CONF
+printf &#x27;Listen 127.0.0.1:80\n&#x27; &gt;/etc/apache2/ports.conf
+a2dissite 000-default
+a2ensite score8
+apache2ctl configtest
+systemctl restart apache2
+sudo -u www-data php -r &#x27;require &quot;/etc/score8/connect.php&quot;; echo &quot;TLS &quot;.$tls.PHP_EOL;&#x27;
+curl -fsS http://127.0.0.1/ &gt;/dev/null
+</pre></details><details><summary>원본 읽기 · scripts/tls-check.sh　/　직접 붙여넣지 않기</summary><pre>#!/usr/bin/env bash
+set -euo pipefail
+cd &quot;$(dirname &quot;$0&quot;)/..&quot;
+ssh -F .run/ssh score-web &#x27;sudo bash -s&#x27; &lt;&lt;&#x27;REMOTE&#x27;
+set -euo pipefail
+umask 077
+cfg=$(mktemp /run/score8.XXXXXX)
+trap &#x27;rm -f &quot;$cfg&quot;&#x27; EXIT
+{
+ echo &#x27;[client]&#x27;
+ echo &#x27;user=scoreapp&#x27;
+ printf &#x27;password=%s\n&#x27; &quot;$(cat /etc/score8/db.pass)&quot;
+} &gt; &quot;$cfg&quot;
+mysql --defaults-extra-file=&quot;$cfg&quot; --protocol=TCP \
+ --host=db.score.test --port=3306 --ssl-mode=VERIFY_IDENTITY \
+ --ssl-ca=/etc/score8/ca.pem --database=sungjuk --table \
+ -e &quot;SELECT CURRENT_USER(), DATABASE();
+ SHOW SESSION STATUS LIKE &#x27;Ssl_version&#x27;;
+ SHOW SESSION STATUS LIKE &#x27;Ssl_cipher&#x27;;
+ SELECT COUNT(*) AS student_count FROM score;&quot;
+REMOTE
+</pre></details></section><section id="lab7"><strong>07 / 08　·　50분　·　10점</strong><h2>CRUD와 데이터 검증</h2><p class="goal">정상 요청과 잘못된 요청을 구분하고 웹 결과를 DB 조회와 대조한다.</p><h3>00–15분　개념과 설계</h3>학번은 대문자와 숫자 1~12자이며 수정 시 고정한다. 이름은 1~40자, 각 점수는 0~100 정수다. SQL 바인딩, HTML 출력 이스케이프, 세션 CSRF 토큰, MySQL CHECK가 서로 다른 단계에서 검증을 담당한다.<aside><b>시연 및 관찰</b>　자동 테스트는 별도 학번을 사용하므로 브라우저 입력 A01·A02가 그대로 남는지 확인한다.</aside><p class="tip"><b>실행 전 확인</b>　첫 블록은 입력 예시다. 자동 시험은 임의의 T 학번을 만들며 종료 시 그 행을 삭제한다. 중복은 409, 토큰 누락은 403, 범위 초과는 422다. 계획 종료 2는 인프라 변경, 1은 오류이므로 원인을 확인한다.</p><h3>15–25분　브라우저에서 가상 학생 2명 등록</h3><pre><code>A01  가상하나  90  80  70
+A02  가상둘     0  50 100</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>브라우저에 한 행씩 입력한다. 학번은 영문 대문자·숫자 1~12자리, 이름은 1~40자, 점수는 정수 0~100이다. 학번은 기본키다.</p><b>예상 출력 · 발췌</b><pre>A01  240  80.00
+A02  150  50.00</pre></div><h3>25–35분　A01의 수학을 100으로 수정하고 SQL 대조</h3><pre><code>ssh -F .run/ssh score-db &#x27;sudo mysql -e &quot;SELECT student_no,name,kor,eng,math,total,avg_score FROM sungjuk.score ORDER BY student_no&quot;&#x27;
+bash deploy.sh test</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>새 RHEL 터미널에서 동일 프로젝트로 이동한다. ORDER BY는 학번순 정렬이다. test는 Python 쿠키 저장소와 토큰을 사용하며 무작위 학번을 생성한 뒤 지운다. 403은 토큰 누락, 422는 범위 초과, 409는 중복이다.</p><b>예상 출력 · 발췌</b><pre>PASS CSRF 403 / range 422
+PASS insert/read 240 80.00
+PASS duplicate 409
+PASS update 270 90.00
+PASS delete</pre></div><h3>35–45분　A01만 화면에서 삭제하고 A02 보존 확인</h3><pre><code>ssh -F .run/ssh score-db &#x27;sudo mysql -e &quot;SELECT student_no,total,avg_score FROM sungjuk.score&quot;&#x27;
+terraform plan -detailed-exitcode
+echo &quot;$?&quot;</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>-detailed-exitcode는 0 무변경, 1 오류, 2 변경 존재다. $?는 직전 명령 직후 읽는다. DB 행 수정만으로 인프라 계획이 바뀌지 않는다.</p><b>예상 출력 · 발췌</b><pre>No changes. Your infrastructure matches the configuration.
+0</pre></div><aside><b>예상 결과</b>　A01 240 / 80.00 → 270 / 90.00 · A02 150 / 50.00 유지 · 403, 422, 409 및 CRUD 검사 PASS · 일반 재계획 0</aside><h3>45–50분　확인과 평가</h3><label><input type="checkbox"> 수정 전후 총점·평균과 다른 행 보존　5점</label><label><input type="checkbox"> HTTP 시험 및 계획 종료 코드　5점</label><p><b>확인 질문</b>　성적 변경이 왜 Terraform 계획에는 보이지 않을까?</p><aside><b>모범 답안</b>　성적 행은 MySQL이 관리한다. Terraform은 선언한 Azure 인프라를 관리하며 이 앱의 행을 상태에 넣지 않는다.</aside><a href="#home">↑ 차시 목록</a><details><summary>원본 읽기 · tests/smoke.py　/　직접 붙여넣지 않기</summary><pre>import urllib.request as u, urllib.parse, urllib.error, re, secrets
+client=u.build_opener(u.HTTPCookieProcessor())
+url=&#x27;http://127.0.0.1/&#x27;
+def page(data=None, expected=200):
+    try:
+        with client.open(url, None if data is None else urllib.parse.urlencode(data).encode(), timeout=12) as response:
+            code, body=response.status,response.read().decode()
+    except urllib.error.HTTPError as e:
+        code, body=e.code,&#x27;&#x27;
+    if code!=expected: raise RuntimeError(f&#x27;HTTP {code}, expected {expected}&#x27;)
+    return body
+def check(ok, label):
+    if not ok: raise RuntimeError(label)
+    print(&#x27;PASS&#x27;,label)
+first=page()
+token=re.search(&#x27;name=&quot;csrf&quot; value=&quot;([0-9a-f]+)&quot;&#x27;,first)[1]
+no=&#x27;T&#x27;+secrets.token_hex(5).upper()
+data=dict(csrf=token,student_no=no,name=&#x27;가상학생&#x27;,op=&#x27;insert&#x27;,kor=90,eng=80,math=70)
+page(dict(data,csrf=&#x27;&#x27;),403)
+page(dict(data,kor=101),422)
+print(&#x27;PASS CSRF 403 / range 422&#x27;)
+created=False
+try:
+    html=page(data)
+    created=True
+    def row(html):
+        return next((s for s in html.split(&#x27;&lt;/tr&gt;&#x27;) if &#x27;&lt;td&gt;&#x27;+no+&#x27;&lt;/td&gt;&#x27; in s),&#x27;&#x27;)
+    check(&#x27;&lt;td&gt;240&lt;/td&gt;&lt;td&gt;80.00&lt;/td&gt;&#x27; in row(html),&#x27;insert/read 240 80.00&#x27;)
+    page(data,409)
+    print(&#x27;PASS duplicate 409&#x27;)
+    check(&#x27;&lt;td&gt;270&lt;/td&gt;&lt;td&gt;90.00&lt;/td&gt;&#x27; in row(page(dict(data,op=&#x27;update&#x27;,math=100))),&#x27;update 270 90.00&#x27;)
+finally:
+    if created: check(no not in page(dict(data,op=&#x27;delete&#x27;)),&#x27;delete&#x27;)
+</pre></details></section><section id="lab8"><strong>08 / 08　·　50분　·　10점</strong><h2>장애 진단과 자원 회수</h2><p class="goal">계층별 증거를 수집하고 실습 전용 자원만 삭제한다.</p><h3>00–15분　개념과 설계</h3>진단 순서는 SSH, cloud-init, Apache, DB 인증, 데이터다. 삭제 시 VM 디스크의 실습 데이터도 사라진다. 터널 창에서 Ctrl+C를 누르고 필요한 비식별 결과를 먼저 보관한다. VM을 중지해도 디스크, NAT Gateway, 공인 IP가 남는다.<aside><b>시연 및 관찰</b>　수업 종료 전 삭제 시간이 부족하면 담당자가 추적 확인한다. 확인되지 않은 항목은 미확인으로 기록한다.</aside><p class="tip"><b>실행 전 확인</b>　개인 전용 그룹에 다른 구성원이 만든 리소스가 있으면 중단한다. 부분 배포나 부분 삭제는 남은 상태와 실제 자원부터 대조한다. 이전 계획을 재사용하지 않는다. 공유 PC에서 완료 후 az logout을 실행한다.</p><h3>15–25분　증거 수집과 소유 범위 대조</h3><pre><code>RG=$(terraform output -raw resource_group)
+echo &quot;$RG&quot; &quot;$ARM_SUBSCRIPTION_ID&quot;
+az account show -o table
+az resource list -g &quot;$RG&quot; -o table
+az network vnet subnet list -g &quot;$RG&quot; --vnet-name vnet-score -o table
+terraform state list</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>resource list는 그룹 내 실물을, subnet list --vnet-name은 하위망을 조회한다. state list와 비교한다. 자동 생성 디스크와 연결 객체의 집계 차이를 설명한다. 다른 실습 자원이 하나라도 섞이면 삭제를 중지한다.</p><b>예상 출력 · 발췌</b><pre>rg-tf-score-nova01
+vnet-score · snet-web · snet-db
+관리 주소 17개</pre></div><h3>25–35분　삭제 계획 생성과 검토</h3><pre><code>terraform plan -destroy -out=delete.tfplan
+terraform show -json delete.tfplan | python3 scripts/plan.py delete
+terraform show delete.tfplan</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>plan -destroy는 삭제 계획만 만든다. -out으로 저장하고 show로 전체 주소와 그룹을 검토한다. plan.py delete는 정확한 17개 삭제만 허용한다. 부분 배포 상태에서는 별도 검토한다.</p><b>예상 출력 · 발췌</b><pre>Plan: 0 to add, 0 to change, 17 to destroy.
+PASS delete 17</pre></div><h3>35–45분　대상과 구독이 일치할 때만 적용</h3><pre><code>bash scripts/review.sh delete
+az group exists -n &quot;$RG&quot;
+terraform state list
+echo &quot;$?&quot;</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>검토 스크립트는 상태의 그룹 ID와 Azure 그룹 ID를 비교한 뒤 그룹명 확인을 받아 terraform apply delete.tfplan을 수행한다. RG는 삭제 전에 저장해야 한다. group exists의 false와 state list의 빈 출력, 정상 종료 코드가 모두 필요하다.</p><b>예상 출력 · 발췌</b><pre>Apply complete! Resources: 0 added, 0 changed, 17 destroyed.
+false
+(상태 목록 출력 없음)
+0</pre></div><aside><b>예상 결과</b>　PASS delete 17 · 17 destroyed · false · 빈 상태 목록과 종료 코드 0</aside><h3>45–50분　확인과 평가</h3><label><input type="checkbox"> 삭제 대상과 구독 검토　5점</label><label><input type="checkbox"> 그룹 부재·상태 확인과 장애 원인 기록　5점</label><p><b>확인 질문</b>　그룹 존재 여부만으로 정리를 끝낼 수 없는 이유는?</p><aside><b>모범 답안</b>　조회한 구독이 다를 수 있고 Terraform 상태에 잔여 객체가 있을 수 있다. 동일 구독의 그룹 부재, 빈 상태와 정상 종료를 함께 확인한다.</aside><a href="#home">↑ 차시 목록</a><details><summary>원본 읽기 · scripts/review.sh　/　직접 붙여넣지 않기</summary><pre>#!/usr/bin/env bash
+set -euo pipefail
+cd &quot;$(dirname &quot;$0&quot;)/..&quot;
+mode=${1:?create or delete}
+case $mode in create|delete) ;; *) exit 2;; esac
+sub=$(az account show --query id -o tsv)
+[[ -n &quot;$sub&quot; &amp;&amp; &quot;$sub&quot; == &quot;${ARM_SUBSCRIPTION_ID:?}&quot; ]]
+plan=$mode.tfplan
+terraform show -json &quot;$plan&quot; | python3 scripts/plan.py &quot;$mode&quot;
+rg=$(terraform show -json &quot;$plan&quot; | python3 -c &#x27;
+import json,sys
+p=json.load(sys.stdin)
+r=next(r for r in p[&quot;resource_changes&quot;] if r[&quot;address&quot;]==&quot;azurerm_resource_group.lab&quot;)[&quot;change&quot;]
+print((r[&quot;after&quot;] or r[&quot;before&quot;])[&quot;name&quot;])&#x27;)
+[[ $rg =~ ^rg-tf-score-[a-z0-9]{3,16}$ ]]
+exists=$(az group exists -n &quot;$rg&quot; --subscription &quot;$sub&quot;)
+if [[ $mode == create ]]; then
+ [[ $exists == false ]]
+else
+ [[ $exists == true &amp;&amp; &quot;$rg&quot; == &quot;$(terraform output -raw resource_group)&quot; ]]
+ id=$(az group show -n &quot;$rg&quot; --query id -o tsv)
+ stateid=$(terraform output -raw resource_group)
+ [[ $stateid == &quot;$rg&quot; ]]
+ terraform show -json &quot;$plan&quot; | python3 -c &#x27;
+import json,sys
+a=next(r for r in json.load(sys.stdin)[&quot;resource_changes&quot;] if r[&quot;address&quot;]==&quot;azurerm_resource_group.lab&quot;)
+if a[&quot;change&quot;][&quot;before&quot;][&quot;id&quot;].lower()!=sys.argv[1].lower(): sys.exit(&quot;STOP group ID&quot;)&#x27; &quot;$id&quot;
+ az resource list -g &quot;$rg&quot; -o table
+fi
+echo &quot;$sub / $mode / $rg&quot;
+read -rp &quot;비용과 전체 대상 확인 후 위 그룹명 입력 &gt; &quot; confirm
+[[ &quot;$confirm&quot; == &quot;$rg&quot; ]]
+terraform apply &quot;$plan&quot;
+</pre></details></section><div id="ops"></div><article><h2>운영과 장애 진단</h2><h3>신규 배포를 한 번에 실행하려면</h3><p>1~3차시 완료 후 4~7차시의 단계별 배포 대신 이 명령을 선택할 수 있다. 처음 생성할 때만 사용한다. 비용과 계획을 검토한 뒤 그룹명을 입력하고 VM별 호스트 지문을 확인한다. 스크립트가 인프라 생성, 초기화 대기, MySQL·웹 설치, HTTP 시험까지 수행한다. 화면 접속과 삭제는 6·8차시를 따른다.</p><pre><code>bash launch.sh</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>신규 전용 그룹에서만 선택할 일괄 경로다. 4차시 수동 apply 이후에는 실행하지 않는다. 최초 생성 후에는 deploy.sh의 db, web, test 또는 all을 사용한다.</p><b>예상 출력 · 발췌</b><pre>PASS create 17 → 그룹명 확인 → 지문 조회 → 배포 → PASS delete (임시 행 삭제)</pre></div><p>이미 VM을 만든 경우에는 배포 폴더에서 bash deploy.sh all을 실행한다. DB와 Apache가 재시작되며 기존 점수 행은 보존한다. 수업 중에는 실행 시점을 조율한다. Run Command 권한 부족 시 신뢰할 수 있는 경로로 지문을 확인한 뒤 SSH 단계를 진행한다.</p><h3>Permission denied (publickey)</h3><p>ssh-add -l 및 terraform output -raw key_path로 개인키 경로와 등록 키를 대조한다. 웹 연결부터 확인한다.</p><h3>SSH 시간 초과</h3><p>공인 출구 /32와 NSG AllowLab, VM의 전원 상태를 확인한다. SSH 포트를 전체 공개하지 않는다.</p><h3>cloud-init 실패</h3><p>sudo cloud-init status --long과 /var/log/cloud-init-output.log에서 패키지 오류를 찾는다. DB의 NAT와 공인 IP 연결을 확인한 후 누락된 패키지를 cloud/*.yml 목록대로 설치하고 원인을 해결한다. 오류 상태가 남아 재생성이 필요하면 데이터 보존 여부와 교체 계획을 먼저 검토한다.</p><h3>MySQL 1130 / 1045</h3><p>웹의 ip route get 10.42.2.10에서 src를 확인한다. 계정 Host와 암호 파일 배포를 확인하고 필요한 경우 DB → 웹 순서로 재배포한다.</p><h3>PHP 503 / TLS</h3><p>웹에서 getent hosts db.score.test와 php -m을 확인하고 DB 인증서의 SAN, CA 파일 읽기 권한을 확인한다. 루트의 로컬 소켓 결과로 원격 TLS를 판정하지 않는다.</p><h3>포트 8080 충돌</h3><p>RHEL 왼쪽 8080과 Windows 오른쪽 8080을 함께 8081로 변경한다. Windows 왼쪽 18080과 브라우저 주소는 그대로 둔다.</p><h3>다시 로그인한 경우</h3><p>동일한 프로젝트 폴더로 이동해 구독 선택과 ARM_SUBSCRIPTION_ID 설정을 반복한다. SSH 에이전트에 키를 추가하고 bash deploy.sh config로 경로를 재생성한다. 상태를 복사하거나 별도 정답 폴더에서 삭제하지 않는다.</p><h2>수정 항목별 정답</h2><h3>① DB 서브넷 번호 · model.tf</h3><pre><code>db = 2</code></pre><h3>② 웹에서 DB로 허용할 포트 · model.tf</h3><pre><code>["22", "3306"]</code></pre><h3>③ PDO 드라이버 패키지 · cloud/web.yml</h3><pre><code>php-mysql</code></pre><h3>④ 평균 계산 · app/schema.sql</h3><pre><code>ROUND((kor + eng + math) / 3, 2)</code></pre><h3>⑤ PDO 서버 인증서 검증 · app/connect.php</h3><pre><code>PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT =&gt; true</code></pre><h3>⑥ 학번 한 건 삭제 · app/index.php</h3><pre><code>DELETE FROM score WHERE student_no=?</code></pre><h3>교수자 점검</h3><p>각 실습자의 독립 상태, 허용된 지역, VM 두 대의 할당량, Standard 공인 IP 2개, NAT 및 Run Command 권한을 수업 전에 확인한다. 공용 구독에서는 별칭 중복을 막는다. 과금 자원 회수 여부를 마지막에 인원별로 확인한다.</p><h3>검증 범위</h3><p>개정판에서 Bash·Python 구문과 모의 계획 검사를 수행했다. Terraform 실제 실행과 Azure 배포, PHP 및 MySQL 통신은 현장에서 확인한다. 예시를 실측값으로 제출하지 않는다.</p><h2>추가 실습 · 오류를 구분하는 네 가지 검사</h2><h3>01　미등록 공급자</h3><pre><code>az provider register --namespace Microsoft.Network --wait
+az provider show -n Microsoft.Network --query registrationState -o tsv</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>구독 관리 권한이 있고 미등록인 경우만 실행한다. --namespace는 대상, --wait는 등록 대기다. Compute도 필요하면 같은 방법으로 확인한다.</p><b>예상 출력 · 발췌</b><pre>Registered</pre></div><h3>02　네트워크 연결과 로컬 소켓</h3><pre><code>ssh -F .run/ssh score-db &#x27;sudo mysql&#x27; &lt;&lt;&#x27;SQL&#x27;
+\s
+SHOW SESSION STATUS LIKE &#x27;Ssl_cipher&#x27;;
+SQL
+ssh -F .run/ssh score-web &#x27;mysql --no-defaults --protocol=TCP -h db.score.test -P 3306 -u scoreapp --ssl-mode=DISABLED --skip-password&#x27;</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>\s는 연결 방식 조회다. -h는 서버, -P는 포트, -u는 계정이다. --no-defaults와 --skip-password로 저장 암호와 실제 비밀번호를 사용하지 않고 TLS 미사용 요청을 보낸다. 3159는 정책 거부, 1045는 인증 실패라서 단독 판정 불가다. 비밀번호를 넣어 재시도하지 않는다.</p><b>예상 출력 · 발췌</b><pre>Localhost via UNIX socket · Ssl_cipher 비어 있음
+ERROR 3159 … insecure transport … 또는 1045</pre></div><h3>03　CA 복사 확인</h3><pre><code>ssh -F .run/ssh score-db &#x27;sudo openssl x509 -in /root/score8/ca.pem -noout -fingerprint -sha256&#x27;
+ssh -F .run/ssh score-web &#x27;sudo openssl x509 -in /etc/score8/ca.pem -noout -fingerprint -sha256&#x27;</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>-fingerprint -sha256은 인증서 지문을 SHA-256으로 표시한다. 두 값이 다르면 원본을 확인한 다음 web 단계를 재실행한다.</p><b>예상 출력 · 발췌</b><pre>sha256 Fingerprint=… (양쪽 일치)</pre></div><h3>04　실습 종료</h3><pre><code>ssh-add -d ~/.ssh/score8
+unset ARM_SUBSCRIPTION_ID SUB_ID
+az logout</code></pre><div class="ex"><b>옵션과 판정 기준</b><p>삭제 확인 후 전용 키만 에이전트에서 제거한다. unset은 현재 셸의 변수를 지운다. 공용 PC에서는 Azure 연결을 종료한다.</p><b>예상 출력 · 발췌</b><pre>Identity removed: …/score8
+정상 시 추가 출력 없음</pre></div><h3>현장 진단</h3><p>SSH 시간 초과는 출구 IP와 nsg-web을 비교한다. 공개키 거부는 ssh-add -l과 ssh -G의 경로를 확인한다. 클라우드 초기화 실패는 cloud-init-output.log와 DB NAT를 먼저 본다. MySQL 1130은 웹 출발지와 계정 host, 2026은 CA 지문과 SAN, HTTP 503은 Apache 오류 로그와 www-data 읽기 권한을 확인한다. 검증을 끄거나 전체 인터넷에 포트를 열지 않는다.</p><p>일부 생성 후 실패하면 상태를 보존한다. terraform state list와 az resource list를 대조하고 원인을 해결한 뒤 새 계획을 만든다. 17개 전용 검사가 거부하면 담당자와 잔여 주소를 하나씩 검토한다. 전용 그룹에 다른 자원이 있으면 삭제하지 않는다.</p><h3>공식 참고 자료</h3><a href="https://developer.hashicorp.com/terraform/cli/commands/plan">Terraform</a>　<a href="https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/linux_virtual_machine">AzureRM</a>　<a href="https://learn.microsoft.com/azure/virtual-network/nat-gateway/nat-gateway-resource">NAT</a>　<a href="https://learn.microsoft.com/azure/virtual-network/network-security-groups-overview">NSG</a>　<a href="https://learn.microsoft.com/azure/virtual-machines/linux/run-command">Run Command</a>　<a href="https://dev.mysql.com/doc/refman/8.0/en/using-encrypted-connections.html">MySQL TLS</a>　<a href="https://www.php.net/manual/en/ref.pdo-mysql.php">PDO</a>　　<a href="https://docs.cloud-init.io/en/latest/reference/cli.html">cloud-init</a>　<a href="https://man.openbsd.org/ssh_config">OpenSSH</a>　<a href="https://learn.microsoft.com/cli/azure/manage-azure-subscriptions-azure-cli">구독 선택</a></article></main><script>document.querySelectorAll('pre code').forEach(c=>{let p=c.parentElement;if(/^(A01|db =|\[|php-mysql|ROUND|PDO::|DELETE)/.test(c.textContent))return;let b=document.createElement('button');b.className='copy';b.textContent='복사';p.before(b);b.onclick=async()=>{try{await navigator.clipboard.writeText(c.textContent);b.textContent='복사 완료'}catch{let r=document.createRange();r.selectNodeContents(c);let s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Ctrl+C'}}})</script></html>
